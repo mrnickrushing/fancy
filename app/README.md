@@ -25,28 +25,39 @@ New website orders arrive as a push notification.
 
 ## How it is built
 
-Expo SDK 54 with `expo-router`, TypeScript, `@tanstack/react-query` for
-fetching, `zustand` for auth, `axios`, and `expo-secure-store` for the
-credentials. The three faces are the website's own — Bodoni Moda, EB Garamond,
-Italianno — and `src/theme/colors.ts` is a transcription of the tokens in
-`design/_build.py`. When one moves, both move.
+Expo with `expo-router` and TypeScript. `@tanstack/react-query` keeps what the
+server said; everything else is the platform's own — `fetch` for requests,
+`useSyncExternalStore` for the signed-in state, `expo-secure-store` for the
+keychain, `@expo/vector-icons`' Feather set for the glyphs. The three faces are
+the website's own — Bodoni Moda, EB Garamond, Italianno — and `kit/ink.ts`
+holds the colours.
+
+The look is a printed bill of fare: a script masthead over a double rule,
+ruled ledger rows, leader dots running to the figures, and stamped buttons.
 
 ```
-app/                      expo-router routes
-  _layout.tsx             fonts, react-query, the auth gate, OTA check
-  login.tsx               sign-in
-  (tabs)/                 Today · Orders · Customers · Days Off · More
-                          (menu, reviews and settings live here too, reached from More)
-  order/[id].tsx          one order, end to end
-  customer/[key].tsx      one customer and their history
-  new-order.tsx           an order taken in person
-src/
-  api/                    the client, and one module per resource
-  components/             Button, Card, Badge, Input, Screen, StatCard, …
-  hooks/                  useOrders, useMenu, useResources, usePushNotifications
-  store/auth.ts           zustand
-  theme/                  the website's tokens
-  utils/                  dates, money, filtering — the parts worth testing
+rooms/                    expo-router routes (the router root, set in app.json)
+  _layout.tsx             fonts, react-query, the sign-in gate, update check
+  door.tsx                sign-in
+  (counter)/              Today · Orders · Customers · Days off · More
+                          (bill of fare, reviews and settings, reached from More)
+  ticket/[number].tsx     one order: its track, then Bread · Money · Letters · Details
+  regular/[key].tsx       one customer and their history
+  write-in.tsx            an order taken in person: the basket, then who and when
+  fresh.tsx               the version, and checking for an update
+kit/
+  wire.ts                 the requests, and the pass they carry
+  bakehouse.ts            every server call, named for what it does
+  larder.ts               the react-query hooks
+  keyring.ts              signing in and out, kept in the keychain
+  bells.ts                push notifications
+  shapes.ts               what the server sends
+  reckon · calendar · journey · bench · sift · pictures
+                          money, days, an order's stages, what to bake next,
+                          search and sorting, which photo goes with a bake —
+                          the parts worth testing (kit.test.ts)
+  ink.ts                  colours, faces, spacing
+  ui/                     Paper, Stamp, Field, Sheet, Bits, Crest, Veil
 ```
 
 ## Signing in
@@ -64,23 +75,20 @@ browser session that was open.
 ```bash
 cd app
 npm install
-cp .env.example .env     # then point EXPO_PUBLIC_API_URL wherever you want
 npx expo start
 ```
 
-Press `i`, `a`, or scan the code with Expo Go. To work against a server running
-on your own machine, set `EXPO_PUBLIC_API_URL=http://localhost:3000` first.
-
-| Variable | What it is |
-|---|---|
-| `EXPO_PUBLIC_API_URL` | The backend this build talks to. Defaults to `https://ohyoufancyfocaccia.com` |
-| `EXPO_PUBLIC_API_URL_DEV` | The same server run locally, for convenience |
+Press `i`, `a`, or scan the code with Expo Go. The app talks to the live
+bakery unless `EXPO_PUBLIC_API_URL` says otherwise — set it to
+`http://localhost:3000` to work against the website running on this computer
+(see `.env.example`). `npx expo start --web` draws the pages in a browser for
+looking at; there the sign-in lasts as long as the tab.
 
 ## Checks
 
 ```bash
 npm run typecheck
-npm test           # vitest, over src/utils
+npm test           # vitest, over kit/kit.test.ts
 npx expo-doctor
 ```
 
@@ -96,7 +104,7 @@ npx expo-doctor
 
 iOS is the shipping target. `app.json` carries an Android block and every
 screen is cross-platform, but nothing is registered in Play Console and
-`eas.json` has no Android submit profile. Adding them later costs a key and a
+`eas.json` has only the iOS production profile. Adding them later costs a key and a
 profile, not a rewrite.
 
 The store listing is **Bread Lady**, and `expo.name` matches it, so the name
