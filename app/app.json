@@ -31,7 +31,12 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "root": "./rooms"
+        }
+      ],
       "expo-secure-store",
       "expo-font",
       [
@@ -50,8 +55,9 @@
       "typedRoutes": true
     },
     "extra": {
-      "apiUrl": "https://ohyoufancyfocaccia.com",
-      "router": {},
+      "router": {
+        "root": "./rooms"
+      },
       "eas": {
         "projectId": "05ee10d4-e4eb-4a78-a1ca-d6d35874adbf"
       }
