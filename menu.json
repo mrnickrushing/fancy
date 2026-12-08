@@ -16,7 +16,7 @@
   {
     "course": "savory",
     "name": "The Peppered Pickle Focaccia",
-    "description": "Brookings Pickled Goodies’ spicy bread-and-butter pickles and cracked black pepper, baked into a full round.",
+    "description": "Spicy bread-and-butter pickles and cracked black pepper, baked into a full round.",
     "price": 15,
     "image": "peppered-pickle-round.webp"
   },
@@ -240,7 +240,7 @@
   {
     "course": "small",
     "name": "Peppered Pickle Focaccia Muffins",
-    "description": "Brookings Pickled Goodies’ spicy bread-and-butter pickles, infused right into the dough.",
+    "description": "Spicy bread-and-butter pickles, infused right into the dough.",
     "price": 2,
     "image": "peppered-pickle-muffins.webp"
   },

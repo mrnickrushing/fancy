@@ -224,6 +224,7 @@ async function initSchema() {
   await applyDescriptionCorrections('menu_description_corrections_1', DESCRIPTION_CORRECTIONS);
   // After applyNameCorrections, because it matches on the new name.
   await applyDescriptionCorrections('menu_description_corrections_2', DESCRIPTION_CORRECTIONS_2);
+  await applyDescriptionCorrections('menu_description_corrections_3', DESCRIPTION_CORRECTIONS_3);
   await applyImageReplacements();
   await alignMenuOrder();
 }
@@ -295,6 +296,16 @@ const DESCRIPTION_CORRECTIONS_2 = [
   ['The Hot Honee with Agave Drizzle',
    'The same chili-flecked round, finished with organic blue agave instead of honey.',
    'The same chili-flecked round, finished with a drizzle of organic blue agave instead of honey.'],
+];
+
+// Amanda asked (2026-12-07) for the pickle maker's name to come off the menu.
+const DESCRIPTION_CORRECTIONS_3 = [
+  ['The Peppered Pickle Focaccia',
+   'Brookings Pickled Goodies’ spicy bread-and-butter pickles and cracked black pepper, baked into a full round.',
+   'Spicy bread-and-butter pickles and cracked black pepper, baked into a full round.'],
+  ['Peppered Pickle Focaccia Muffins',
+   'Brookings Pickled Goodies’ spicy bread-and-butter pickles, infused right into the dough.',
+   'Spicy bread-and-butter pickles, infused right into the dough.'],
 ];
 
 async function applyDescriptionCorrections(marker, corrections) {

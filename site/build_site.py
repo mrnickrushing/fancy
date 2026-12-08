@@ -83,6 +83,8 @@ LINKS = {
 
     "Write to Us": f"mailto:{EMAIL}",
     "Read the Reviews": "./reviews.html",
+    "otterbeesmarket.com": "https://otterbeesmarket.com/",
+    "OtterBee&#8217;s Market": "https://otterbeesmarket.com/",
 }
 
 def rewrite_assets(html):
