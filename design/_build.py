@@ -779,6 +779,7 @@ FOOTER = f"""<footer style="background:var(--burgundy-ink);color:#D8BFA0;padding
       {''.join(f'<li><a href="#" style="color:#D8BFA0">{n}</a></li>' for n in NAV[1:])}</ul></div>
     <div><p class="caps" style="color:#C9A46A;margin-bottom:var(--s4)">Find Us</p>
       <p style="font-size:var(--sm);opacity:.82">Brookings-Harbor Farmers Market<br>Wednesdays &amp; Saturdays<br>9am &#8216;til sold out</p>
+      <p style="margin-top:var(--s4);font-size:var(--sm);opacity:.82">Online at <a href="#" style="color:#EBD3AE">OtterBee&#8217;s Market</a><br>Delivered Saturdays</p>
       <p style="margin-top:var(--s4);font-size:var(--sm)"><a href="#" style="color:#EBD3AE">info@ohyoufancyfocaccia.com</a></p>
       <p style="margin-top:var(--s2);font-size:var(--sm)"><a href="#" style="color:#EBD3AE">Facebook</a></p></div>
   </div>
@@ -916,8 +917,8 @@ HOME = masthead("Home") + f"""
       </div>
     </div>
     <p style="font-family:var(--serif);font-size:2.3rem;font-style:italic;line-height:1.42;
-      margin-bottom:var(--s6)">Best Focaccia I&#8217;ve ever had. She definitely knows what she&#8217;s doing.</p>
-    <p class="caps" style="color:var(--burgundy)">TonyandTasha Holden</p>
+      margin-bottom:var(--s6)">Absolutely the best focaccia I&#8217;ve ever had in my life. My husband agreed.</p>
+    <p class="caps" style="color:var(--burgundy)">A market regular</p>
   </div>
   <div class="wrap home-quotes">
     <blockquote class="hq">
@@ -945,8 +946,9 @@ HOME = masthead("Home") + f"""
     <div class="grid g3" style="gap:var(--s8) var(--s12);max-width:980px;margin-inline:auto">
       <div style="display:flex;gap:var(--s5);align-items:baseline;padding-block:var(--s5);
         border-bottom:1px solid var(--rule-soft)">
-        <span class="fare-n">&#8212;</span><div><h3 style="font-size:var(--lg)">Brookings Pickled Goodies</h3>
-        <p style="font-size:var(--sm);opacity:.74">Their spicy bread-and-butter pickles, folded into our muffins.</p></div></div>
+        <span class="fare-n">&#8212;</span><div><h3 style="font-size:var(--lg)">OtterBee&#8217;s Market</h3>
+        <p style="font-size:var(--sm);opacity:.74">Curry County&#8217;s online local market carries our bread. Order Tuesday or Wednesday, and it comes to your door on Saturday.</p>
+        <p style="margin-top:var(--s2)"><a href="#" class="caps" style="font-size:.7rem">otterbeesmarket.com</a></p></div></div>
       <div style="display:flex;gap:var(--s5);align-items:baseline;padding-block:var(--s5);
         border-bottom:1px solid var(--rule-soft)">
         <span class="fare-n">&#8212;</span><div><h3 style="font-size:var(--lg)">Chetco Gold Raw Honey</h3>
@@ -1006,7 +1008,7 @@ ABOUT = masthead("About") + head_band("La Nostra Storia","Welcome to Oh! You Fan
       <h2 style="font-size:var(--xl);text-align:left;margin-bottom:var(--s6)">From our kitchen<br>to your table</h2>
       <p style="opacity:.8;margin-bottom:var(--s5)">Oh! You Fancy Focaccia is a family-run bakery in Brookings, Oregon, on the Curry County coast.</p>
       <p style="opacity:.8;margin-bottom:var(--s5)">What started as a love of bread became a booth at the Brookings-Harbor Farmers Market &#8212; and then loaves going out to neighbors, friends, and folks far enough away that we had to start shipping.</p>
-      <p style="opacity:.8;margin-bottom:var(--s5)">We bake savory and sweet focaccia with organic ingredients: olives and garlic and jalape&#241;o, sun-dried tomato and herbs, cinnamon and honey. We infuse our neighbors&#8217; pickles and drizzle our neighbors&#8217; honey.</p>
+      <p style="opacity:.8;margin-bottom:var(--s5)">We bake savory and sweet focaccia with organic ingredients: olives and garlic and jalape&#241;o, sun-dried tomato and herbs, cinnamon and honey. We fold in spicy pickles and drizzle our neighbors&#8217; honey.</p>
       <p style="opacity:.8;margin-bottom:var(--s5)">The same mother starter goes into our sourdough loaves &#8212; mixed the day before, left to rise slow, and baked dark alongside everything else.</p>
       <p style="opacity:.8;margin-bottom:var(--s8)">Every Wednesday and Saturday the crates come out, the gold paper bags get filled, and we hand out samples until the last loaf is gone.</p>
       <div style="border-left:2px solid var(--burgundy);padding-left:var(--s6)">
@@ -1121,7 +1123,7 @@ GAL_SECTIONS = [
  ("I Salati","Savory", [
    ("hot-honey-round.webp","The Hot Honey Focaccia","Chili flakes and garlic across a full dimpled round, drizzled with Chetco Gold raw honey from the happiest honey bees.",290),
    ("hot-honey-agave.webp","The Hot Honee with Agave Drizzle","The same chili-flecked round, finished with a drizzle of organic blue agave instead of honey.",290),
-   ("peppered-pickle-round.webp","The Peppered Pickle Focaccia","Brookings Pickled Goodies&#8217; spicy bread-and-butter pickles and cracked black pepper, baked into a full round.",290),
+   ("peppered-pickle-round.webp","The Peppered Pickle Focaccia","Spicy bread-and-butter pickles and cracked black pepper, baked into a full round.",290),
    ("savory-round.webp","Jalape&#241;o, Olive &amp; Red Onion","Specialty made to order.",300),
    ("jalapeno-garlic-round.webp","The Jalape&#241;o, Garlic and Onion Focaccia","Jalape&#241;o, garlic and onion.",300),
    ("jalapeno-dimpled.webp","The Jalape&#241;o n Chedda n Garlic","Jalape&#241;o, cheddar and garlic, baked into a golden dimpled round.",300),
@@ -1147,7 +1149,7 @@ GAL_SECTIONS = [
    ("plain-swirl.webp","Classic Artisan Celtic Salted Sourdough","Nothing on it but Celtic salt.",300),
    ("caramel-swirl.webp","The Mediterranean Sourdough","Sun dried tomato and olive variety.",300)]),
  ("I Piccoli","Focaccia Muffins", [
-   ("peppered-pickle-muffins.webp","Peppered Pickle Focaccia Muffins","Brookings Pickled Goodies&#8217; spicy bread-and-butter pickles, infused right into the dough.",290),
+   ("peppered-pickle-muffins.webp","Peppered Pickle Focaccia Muffins","Spicy bread-and-butter pickles, infused right into the dough.",290),
    ("muffins-jalapeno.webp","The Jalape&#241;o, Garlic and Onion Focaccia Muffins","Jalape&#241;o, garlic and onion, hand-sized.",300),
    ("parm-muffins.webp","The Roasted Garlic Focaccia Muffins","Roasted garlic, hand-sized.",300),
    ("sea-salt-round.webp","The Plain Jane Celtic Salted Focaccia Muffins","Celtic salt, and nothing else.",300),
@@ -1245,7 +1247,7 @@ REVIEWS = masthead("Reviews") + head_band("Parole Gentili","What Our Customers S
     <p class="caps kicker">Dal Mercato</p>
     <div style="height:var(--s10)"></div>
     <div class="grid g3">
-      {quote("Best Focaccia I&#8217;ve ever had. She definitely knows what she&#8217;s doing. Absolutely scrumptious.","TonyandTasha Holden")}
+      {quote("It&#8217;s fluffy, it&#8217;s fresh, it&#8217;s flavorful. Must try.","Jessica Dora")}
       {quote("This bread is made with love, so delicious that it compliments every meal. Stop and taste her many yummy varieties.","Char Rigg")}
       {quote("OMG! I tried some the other day and it is absolutely the best focaccia I&#8217;ve ever had in my life. My husband agreed.","A market regular")}
     </div>
@@ -1270,6 +1272,7 @@ REVIEWS = masthead("Reviews") + head_band("Parole Gentili","What Our Customers S
 
 # ══ CONTACT ═══════════════════════════════════════════════════════════
 FAQ = [("Do you have a storefront?","Not yet. You will find us at the Brookings-Harbor Farmers Market on Wednesdays and Saturdays, and we deliver and ship as well."),
+("Can I get your bread anywhere else?","Yes. OtterBee&#8217;s Market, Curry County&#8217;s online local market, sells our bread. Order on their site from Tuesday 9am to Wednesday 9pm and it is delivered that Saturday in Brookings, Harbor, Gold Beach and Smith River."),
 ("Where do I pick up?","Brookings-Harbor Farmers Market on Wednesdays and Saturdays from 9am. Amanda confirms the pickup details in the order email."),
 ("Do you deliver or ship?","Choose delivery or shipping on the order form and include the destination. Amanda confirms availability, timing, and any cost before the order is final."),
 ("Are your ingredients organic?","We bake with organic ingredients, and we say so on every loaf we are proud of."),
@@ -1302,6 +1305,7 @@ CONTACT = masthead("Contact") + head_band("Scrivici","We&#8217;d Love to Hear Fr
         {contact_row(IC_MAIL,"Email","The fastest way to reach us. We answer every message.","info@ohyoufancyfocaccia.com")}
         {contact_row(IC_FB,"Facebook","That is where the fresh bakes get posted first.","Oh! You Fancy Focaccia")}
         {contact_row(IC_PIN,"Where We Are","Brookings, Oregon &#8212; on the southern Oregon coast, in Curry County.")}
+        {contact_row(IC_PIN,"Also at OtterBee&#8217;s Market","Our bread is on Curry County&#8217;s online local market. Order Tuesday 9am to Wednesday 9pm for Saturday delivery. 18821 Montbretia Lane, Brookings &#183; 541-661-1385.","otterbeesmarket.com")}
       </div>
     </div>
 
@@ -1433,8 +1437,8 @@ MOBILE = f"""
 
 <section style="background:var(--paper-4);padding:var(--s12) var(--s5);text-align:center">
   <p style="font-family:var(--serif);font-size:1.5rem;font-style:italic;line-height:1.46;
-    margin-bottom:var(--s4)">Best Focaccia I&#8217;ve ever had. She definitely knows what she&#8217;s doing.</p>
-  <p class="caps" style="color:var(--burgundy);font-size:.66rem">TonyandTasha Holden</p>
+    margin-bottom:var(--s4)">Absolutely the best focaccia I&#8217;ve ever had in my life. My husband agreed.</p>
+  <p class="caps" style="color:var(--burgundy);font-size:.66rem">A market regular</p>
 </section>
 
 <section style="background:var(--paper-3);padding:var(--s12) var(--s5);text-align:center;
