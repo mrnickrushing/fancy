@@ -398,6 +398,14 @@ test('the order book (requires Postgres)', { skip: !HAS_DB }, async (t) => {
       assert.equal(sent.filter((m) => m.to === 'jane@example.com').length, 3);
       assert.equal(sent.filter((m) => m.to === mail.ORDERS_INBOX).length, 4);
     });
+    await t.test('orders sent all at once cannot slip past the thank-you ceiling', async (t) => {
+      const sent = [];
+      t.mock.method(mail, 'send', async (payload) => { sent.push(payload); return { sent: true }; });
+      const said = await Promise.all(Array.from({ length: 8 }, () =>
+        request(app).post('/api/order').send({ ...good(), email: 'rush@example.com' })));
+      assert.deepEqual(said.map((r) => r.status), Array(8).fill(201));
+      assert.equal(sent.filter((m) => m.to === 'rush@example.com').length, 3);
+    });
     await t.test('text far too long for its box is refused at once', async () => {
       const started = Date.now();
       for (const over of [{ email: `a@${'.'.repeat(60000)}@` }, { firstName: 'x'.repeat(61) }, { address: 'x'.repeat(301) }, { phone: '5'.repeat(41) }]) {

@@ -545,15 +545,13 @@ app.post('/api/order', writeLimiter, asyncHandler(async (req, res) => {
   // On a gift order the thank-you is not sent at all: the address on the
   // order may be the recipient's, and a confirmation would give the surprise
   // away. Amanda gets the notice either way, and it says so.
-  const today = await db.thankYousToday(order.email);
-  const thank = today.toAddress < THANK_YOUS_PER_ADDRESS && today.total < THANK_YOUS_PER_DAY;
   const [notice1, thanks] = await Promise.all([
     queueAndDeliver({ orderId: saved.id, kind: 'order_notice', to: mail.ORDERS_INBOX, replyTo: mail.INFO_EMAIL, ...mail.buildBakeryNotice(full, respondUrl) }),
     order.isGift
       ? Promise.resolve({ sent: true, skipped: 'gift' })
-      : !thank
-        ? Promise.resolve({ sent: false, reason: 'daily limit' })
-        : queueAndDeliver({ orderId: saved.id, kind: 'order_thank_you', to: order.email, replyTo: mail.INFO_EMAIL, ...mail.buildThankYou(full, settings) }),
+      : db.queueThankYou({ orderId: saved.id, to: order.email, replyTo: mail.INFO_EMAIL, ...mail.buildThankYou(full, settings) },
+        { perAddress: THANK_YOUS_PER_ADDRESS, perDay: THANK_YOUS_PER_DAY })
+        .then((row) => (row ? deliverOutbox(row) : { sent: false, reason: 'daily limit' })),
   ]);
   // Deliberately not awaited alongside the emails: the push must never hold
   // up or fail the response the customer is waiting on.
