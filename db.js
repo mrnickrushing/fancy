@@ -863,6 +863,15 @@ async function queueEmail({ orderId = null, kind, to, replyTo = null, subject, h
   return rows[0];
 }
 
+// How many automatic thank-yous were written in the last day: to this address,
+// and to everyone.
+async function thankYousToday(address) {
+  const { rows } = await pool.query(
+    `SELECT count(*) FILTER (WHERE recipient = $1)::int AS "toAddress", count(*)::int AS total
+     FROM email_outbox WHERE kind = 'order_thank_you' AND created_at > now() - interval '1 day'`, [address]);
+  return rows[0];
+}
+
 // Claim rows inside a transaction so two app workers do not send the same
 // message. A failed worker can be reclaimed after its short sending lease.
 // Reclaiming can duplicate a message if the old worker was only slow, but
@@ -1022,6 +1031,9 @@ async function listPushTokens() {
 async function deletePushToken(token) {
   await pool.query(`DELETE FROM push_tokens WHERE token = $1`, [token]);
 }
+async function clearPushTokens() {
+  await pool.query(`DELETE FROM push_tokens`);
+}
 
 module.exports = {
   pool, initSchema, toIsoDate, COURSES, SETTINGS_DEFAULTS, MENU_SEED,
@@ -1030,9 +1042,9 @@ module.exports = {
   listBlocks, getBlockedRanges, isDateBlocked, createBlock, deleteBlock,
   createOrder, getOrder, listOrders, updateOrder, setOrderStatus, setOrderAmount, deleteOrder,
   addPayment, getPayment, deletePayment, setPaymentStatus, recomputeOrderPayment,
-  queueEmail, claimDueEmails, markEmailSent, markEmailFailed, emailOutboxSummary, retryFailedEmails,
+  queueEmail, thankYousToday, claimDueEmails, markEmailSent, markEmailFailed, emailOutboxSummary, retryFailedEmails,
   getCustomers, deleteCustomer,
   createReview, listApprovedReviews, listAllReviews, setReviewStatus, deleteReview,
   getAdminCredentials, setAdminCredentials,
-  savePushToken, listPushTokens, deletePushToken,
+  savePushToken, listPushTokens, deletePushToken, clearPushTokens,
 };

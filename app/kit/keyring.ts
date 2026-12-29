@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { bakehouse } from './bakehouse';
+import { hush, ringAgain } from './bells';
 import { gate, send } from './wire';
 
 // The password has to travel with every request, so it has to be kept, and
@@ -90,6 +91,7 @@ export async function enter(user: string, word: string): Promise<void> {
 }
 
 export async function leave(): Promise<void> {
+  await hush();
   await drop();
   shift({ user: null, open: false, note: null });
 }
@@ -111,4 +113,5 @@ export async function changeWord(current: string, next: string): Promise<void> {
   await bakehouse.house.password(current, next);
   gate.admit(user, next);
   await keep({ user, word: next });
+  await ringAgain();
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
@@ -33,12 +33,38 @@ async function askForToken(): Promise<string | null> {
   return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
 }
 
+// The token the server was given for this phone, if it was given one.
+let rung: string | null = null;
+
+async function ring(t: string) {
+  rung = t;
+  await bakehouse.bell.ring(t);
+}
+
+// Takes the token back. Called while the password is still held, because the
+// server only listens to a phone that is signed in, and given a few seconds at
+// most, because a phone without signal must still be able to sign out.
+export async function hush(): Promise<void> {
+  const t = rung;
+  rung = null;
+  if (!t) return;
+  await Promise.race([
+    bakehouse.bell.silence(t).catch((err) => console.warn('Order alerts could not be stopped:', err)),
+    new Promise((done) => setTimeout(done, 5000)),
+  ]);
+}
+
+// Changing the password makes the server forget every phone. This one is
+// still signed in, so it asks to be remembered.
+export async function ringAgain(): Promise<void> {
+  if (rung) await ring(rung).catch((err) => console.warn('Order alerts could not be restarted:', err));
+}
+
 // Signed in: hand the server this phone's token (every launch, which the
-// server counts as a sign of life). Signed out: take it back. A phone that
-// cannot get a token still does everything else, so failures only log.
+// server counts as a sign of life). A phone that cannot get a token still does
+// everything else, so failures only log.
 export function useBells(signedIn: boolean) {
   const router = useRouter();
-  const token = useRef<string | null>(null);
 
   useEffect(() => {
     let gone = false;
@@ -46,14 +72,9 @@ export function useBells(signedIn: boolean) {
       askForToken()
         .then(async (t) => {
           if (!t || gone) return;
-          token.current = t;
-          await bakehouse.bell.ring(t);
+          await ring(t);
         })
         .catch((err) => console.warn('This phone could not sign up for order alerts:', err));
-    } else if (token.current) {
-      const t = token.current;
-      token.current = null;
-      bakehouse.bell.silence(t).catch(() => {});
     }
     return () => {
       gone = true;

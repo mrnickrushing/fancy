@@ -175,19 +175,25 @@ function buildBakeryNotice(o, respondUrl) {
   };
 }
 
-// The thank-you: acknowledges the order, confirms nothing.
+// The thank-you: acknowledges the order, confirms nothing. It goes out before
+// anyone at the bakery has read the order, to an address nobody has checked, so
+// it repeats nothing that was typed freely: no notes, no address, and the name
+// only when it is plainly a name. The confirmation carries all of it.
+const PLAIN_NAME = /^[\p{L}\p{M}' \u2019-]{1,30}$/u;
+
 function buildThankYou(o, settings) {
+  const name = PLAIN_NAME.test(o.first_name) ? `, ${escapeHtml(o.first_name)}` : '';
   return {
     subject: `Thank you for your order — ${BAKERY_NAME}`,
     html: shell(`
-      <h2 style="margin:0 0 10px;font-weight:600;">Thank you, ${escapeHtml(o.first_name)}!</h2>
+      <h2 style="margin:0 0 10px;font-weight:600;">Thank you${name}!</h2>
       <p>We have your order below${formatMoney(o.amount) ? `, and it comes to <strong>${formatMoney(o.amount)}</strong>` : ''}. ${
         formatMoney(o.amount)
           ? 'Amanda will confirm it shortly — nothing is final until she does.'
           : 'We will get back to you shortly to confirm it and let you know the total.'
       }</p>
       ${itemsToHtml(o.items, o.shipping_fee)}
-      ${rowsToHtml(customerRows(o))}
+      ${rowsToHtml(customerRows(o).filter((r) => !['address', 'notes'].includes(r.key)))}
       <p style="margin-top:18px;">${escapeHtml(settings.payment_instructions)}</p>
       <p>Questions in the meantime? Reply to this email or write to ${INFO_EMAIL}.</p>
       <p>— Amanda</p>`, paymentFooter(settings)),

@@ -100,13 +100,35 @@ test('customer emails keep the date and the notes, with or without a phone', () 
       ['confirmation', mail.buildConfirmation(o, { payment_instructions: 'x', pickup_note: 'y', deposit_percent: '0' })],
     ]) {
       assert.match(built.html, /02-03-2027/, `${which}, ${shape}: no date`);
-      assert.match(built.html, /No olives please, allergy/, `${which}, ${shape}: no notes`);
+      // The thank-you goes out before anyone has read the order, so what was
+      // typed freely waits for the confirmation.
+      if (which === 'confirmation') assert.match(built.html, /No olives please, allergy/, `${which}, ${shape}: no notes`);
+      else assert.doesNotMatch(built.html, /No olives please|Chetco/, `${which}, ${shape}: repeats free text`);
       // and still not reading their own name and address back at them
       assert.doesNotMatch(built.html, /Jane Doe/, `${which}, ${shape}: repeats their name`);
     }
     assert.match(mail.buildBakeryNotice({ ...o, id: 1 }, 'https://x').html, /No olives please, allergy/,
       `bakery notice, ${shape}: no notes`);
   }
+});
+
+test('the thank-you greets by name only when it is a name', () => {
+  const greet = (first_name) => mail.buildThankYou({ first_name, items: [], needed_date: '2027-02-03', fulfillment: 'pickup' }, { payment_instructions: 'x' }).html;
+  assert.match(greet("Mary-Jo O'Neil"), /Thank you, Mary-Jo O&#39;Neil!/);
+  assert.match(greet('Zoë'), /Thank you, Zoë!/);
+  assert.match(greet('visit example.com now'), /Thank you!/);
+  assert.doesNotMatch(greet('visit example.com now'), /visit example/);
+});
+
+test('visitors are told apart behind Cloudflare, and only behind Cloudflare', () => {
+  const { visitorIp } = require('../visitor-ip');
+  const from = (ip, named) => visitorIp({ ip, headers: named ? { 'cf-connecting-ip': named } : {} });
+  assert.equal(from('172.68.1.1', '203.0.113.7'), '203.0.113.7');
+  assert.equal(from('::ffff:172.68.1.1', '203.0.113.7'), '203.0.113.7');
+  assert.equal(from('2606:4700::1', '2001:db8::7'), '2001:db8::7');
+  assert.equal(from('198.51.100.4', '203.0.113.7'), '198.51.100.4', 'a header sent straight to Railway is not believed');
+  assert.equal(from('172.68.1.1', 'nonsense'), '172.68.1.1');
+  assert.equal(from('172.68.1.1'), '172.68.1.1');
 });
 
 // These two build their rows by hand rather than from an order.
@@ -365,6 +387,23 @@ test('the order book (requires Postgres)', { skip: !HAS_DB }, async (t) => {
       assert.equal(thanks.replyTo, mail.INFO_EMAIL);
       assert.match(thanks.subject, /Thank you/);
       assert.doesNotMatch(thanks.html, /deposit/i, 'the thank-you asks for nothing');
+    });
+    await t.test('one address gets three automatic thank-yous a day; the orders all save', async (t) => {
+      const sent = [];
+      t.mock.method(mail, 'send', async (payload) => { sent.push(payload); return { sent: true }; });
+      const said = [];
+      for (let i = 0; i < 4; i++) said.push((await request(app).post('/api/order').send(good())).body);
+      assert.deepEqual(said.map((b) => b.ok), [true, true, true, true]);
+      assert.deepEqual(said.map((b) => b.emailSent), [true, true, true, false]);
+      assert.equal(sent.filter((m) => m.to === 'jane@example.com').length, 3);
+      assert.equal(sent.filter((m) => m.to === mail.ORDERS_INBOX).length, 4);
+    });
+    await t.test('text far too long for its box is refused at once', async () => {
+      const started = Date.now();
+      for (const over of [{ email: `a@${'.'.repeat(60000)}@` }, { firstName: 'x'.repeat(61) }, { address: 'x'.repeat(301) }, { phone: '5'.repeat(41) }]) {
+        assert.equal((await request(app).post('/api/order').send({ ...good(), ...over })).status, 400);
+      }
+      assert.ok(Date.now() - started < 1000, 'took too long to say no');
     });
     await t.test('without email configured the order still saves and says so', async () => {
       const res = await request(app).post('/api/order').send(good());
@@ -755,6 +794,13 @@ test('the order book (requires Postgres)', { skip: !HAS_DB }, async (t) => {
     await t.test('a signed-out device stops receiving them', async () => {
       await B(request(app).post('/api/admin/push-token')).send({ token: TOKEN });
       assert.equal((await B(request(app).delete('/api/admin/push-token')).send({ token: TOKEN })).status, 200);
+      assert.deepEqual(await db.listPushTokens(), []);
+    });
+
+    await t.test('changing the password silences every phone until it signs in again', async () => {
+      await B(request(app).post('/api/admin/push-token')).send({ token: TOKEN });
+      const res = await B(request(app).post('/api/admin/password')).send({ currentPassword: 'test-password', newPassword: 'another-password' });
+      assert.equal(res.status, 200);
       assert.deepEqual(await db.listPushTokens(), []);
     });
 
