@@ -120,7 +120,9 @@ trusted shell with the production `DATABASE_URL` loaded (never commit it):
 ./scripts/backup_db.sh
 ```
 
-Keep several dated dumps outside the repository and restrict their permissions.
+It writes to `~/fancy-backups` unless `BACKUP_DIR` says otherwise. Keep several
+dated dumps outside the repository and restrict their permissions. `pg_dump` has to
+be at least as new as the server, or it stops and writes nothing useful.
 To restore, create a separate empty Postgres database first, verify the dump,
 then restore into that database with `pg_restore --clean --if-exists`; do not
 run a destructive restore against production until the dump and target have

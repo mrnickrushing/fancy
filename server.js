@@ -14,6 +14,7 @@ const db = require('./db');
 const mail = require('./mail');
 const { resolveBaseUrl } = require('./base-url');
 const demo = require('./demo');
+const { visitorKey } = require('./visitor-ip');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -162,7 +163,15 @@ async function pushNewOrder(order) {
 }
 
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
-const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+// 254 is the longest an address can be, and the length is checked first because
+// the pattern gets slow on very long text.
+const isEmail = (v) => v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const LIMITS = { firstName: 60, lastName: 60, phone: 40, address: 300, notes: 2000 };
+const LABELS = { firstName: 'First names', lastName: 'Last names', phone: 'Phone numbers', address: 'Addresses', notes: 'Notes' };
+function tooLong(order) {
+  const key = Object.keys(LIMITS).find((k) => order[k].length > LIMITS[k]);
+  return key ? `${LABELS[key]} are limited to ${LIMITS[key]} characters.` : null;
+}
 function isIsoDate(v) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));
   if (!match) return false;
@@ -315,16 +324,16 @@ async function adminAuth(req, res, next) {
 // ── rate limits ──────────────────────────────────────────────────────────
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, limit: Number(process.env.API_RATE_LIMIT) || 300,
-  standardHeaders: true, legacyHeaders: false,
+  standardHeaders: true, legacyHeaders: false, keyGenerator: visitorKey,
 });
 const writeLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, limit: Number(process.env.WRITE_RATE_LIMIT) || 8,
-  standardHeaders: true, legacyHeaders: false,
+  standardHeaders: true, legacyHeaders: false, keyGenerator: visitorKey,
   message: { error: 'Too many requests. Please try again in a little while.' },
 });
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, limit: Number(process.env.LOGIN_RATE_LIMIT) || 10,
-  skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false,
+  skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false, keyGenerator: visitorKey,
   message: { error: 'Too many sign-in attempts. Please try again later.' },
 });
 // The app sends credentials on every single request, so counting the
@@ -339,7 +348,7 @@ const adminAuthLimiter = rateLimit({
   // name, a bad date — lock Amanda out of her own order book.
   requestWasSuccessful: (_req, res) => res.statusCode !== 401,
   skip: (req) => !req.headers.authorization && !readCookie(req, SESSION_COOKIE),
-  standardHeaders: true, legacyHeaders: false,
+  standardHeaders: true, legacyHeaders: false, keyGenerator: visitorKey,
   message: { error: 'Too many attempts. Please try again later.' },
 });
 
@@ -448,7 +457,8 @@ async function prepareOrder(body, { website }) {
   if (!FULFILLMENTS.includes(order.fulfillment)) return { error: 'Choose pickup, delivery or shipping.' };
   if (order.fulfillment !== 'pickup' && !order.address) return { error: 'Please give us an address for delivery or shipping.' };
   if (!isIsoDate(order.neededDate)) return { error: 'Please choose a date.' };
-  if (order.notes.length > 2000) return { error: 'Notes are limited to 2000 characters.' };
+  const long = tooLong(order);
+  if (long) return { error: long };
   // A gift: the address on the order may belong to the person it is a
   // surprise for, so nothing automatic is sent to it.
   order.isGift = body.isGift === true || body.isGift === 'true' || body.isGift === 'on';
@@ -504,6 +514,12 @@ function itemsTotal(items) {
   return sum;
 }
 
+// The thank-you goes to whatever address was typed in, so there is a ceiling on
+// it: past either figure in a day the order still saves and Amanda still gets
+// her notice, and only the automatic email is left out.
+const THANK_YOUS_PER_ADDRESS = 3;
+const THANK_YOUS_PER_DAY = 60;
+
 app.post('/api/order', writeLimiter, asyncHandler(async (req, res) => {
   const idempotencyKey = str(req.get('Idempotency-Key'));
   if (idempotencyKey.length > 128) return res.status(400).json({ error: 'The idempotency key is too long.' });
@@ -533,7 +549,9 @@ app.post('/api/order', writeLimiter, asyncHandler(async (req, res) => {
     queueAndDeliver({ orderId: saved.id, kind: 'order_notice', to: mail.ORDERS_INBOX, replyTo: mail.INFO_EMAIL, ...mail.buildBakeryNotice(full, respondUrl) }),
     order.isGift
       ? Promise.resolve({ sent: true, skipped: 'gift' })
-      : queueAndDeliver({ orderId: saved.id, kind: 'order_thank_you', to: order.email, replyTo: mail.INFO_EMAIL, ...mail.buildThankYou(full, settings) }),
+      : db.queueThankYou({ orderId: saved.id, to: order.email, replyTo: mail.INFO_EMAIL, ...mail.buildThankYou(full, settings) },
+        { perAddress: THANK_YOUS_PER_ADDRESS, perDay: THANK_YOUS_PER_DAY })
+        .then((row) => (row ? deliverOutbox(row) : { sent: false, reason: 'daily limit' })),
   ]);
   // Deliberately not awaited alongside the emails: the push must never hold
   // up or fail the response the customer is waiting on.
@@ -550,6 +568,7 @@ app.post('/api/reviews', writeLimiter, asyncHandler(async (req, res) => {
   const name = str(req.body?.name), review = str(req.body?.review), rating = Number(req.body?.rating);
   if (str(req.body?.website)) return res.status(400).json({ error: 'That review could not be submitted.' });
   if (!name) return res.status(400).json({ error: 'Please tell us your name.' });
+  if (name.length > 120) return res.status(400).json({ error: 'Names are limited to 120 characters.' });
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ error: 'Pick a rating from 1 to 5.' });
   if (!review) return res.status(400).json({ error: 'Please write a few words.' });
   if (review.length > 2000) return res.status(400).json({ error: 'Reviews are limited to 2000 characters.' });
@@ -653,7 +672,8 @@ app.patch('/api/admin/orders/:id', asyncHandler(async (req, res) => {
   if (!FULFILLMENTS.includes(merged.fulfillment)) return res.status(400).json({ error: 'Choose pickup, delivery or shipping.' });
   if (merged.fulfillment !== 'pickup' && !merged.address) return res.status(400).json({ error: 'Please give us an address for delivery or shipping.' });
   if (!isIsoDate(merged.neededDate)) return res.status(400).json({ error: 'Date must be a real calendar date.' });
-  if (merged.notes.length > 2000) return res.status(400).json({ error: 'Notes are limited to 2000 characters.' });
+  const long = tooLong(merged);
+  if (long) return res.status(400).json({ error: long });
   if (gift !== undefined) patch.isGift = gift;
   // shipping_fee was snapshotted when the order arrived. Changing how it is
   // fulfilled has to move it too, or a pickup keeps a phantom shipping line on
@@ -917,6 +937,9 @@ app.post('/api/admin/password', asyncHandler(async (req, res) => {
   const creds = await db.getAdminCredentials();
   if (!creds || !verifyPassword(currentPassword, creds.password_hash)) return res.status(401).json({ error: 'The current password is incorrect.' });
   await db.setAdminCredentials(creds.username, hashPassword(newPassword));
+  // Every phone has to sign in again, so none of them keeps getting order
+  // alerts until it does. The app registers again after changing it itself.
+  await db.clearPushTokens();
   res.json({ ok: true });
 }));
 

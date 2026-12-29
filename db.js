@@ -854,13 +854,36 @@ async function deletePayment(paymentId) {
 }
 
 // ── email outbox ────────────────────────────────────────────────────────
-async function queueEmail({ orderId = null, kind, to, replyTo = null, subject, html }) {
-  const { rows } = await pool.query(
+async function queueEmail({ orderId = null, kind, to, replyTo = null, subject, html }, on = pool) {
+  const { rows } = await on.query(
     `INSERT INTO email_outbox (order_id, kind, recipient, reply_to, subject, html)
      VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
     [orderId, kind, to, replyTo, subject, html]
   );
   return rows[0];
+}
+
+// Queues the automatic thank-you unless a daily ceiling (this address, or
+// everyone) is reached, and then returns null. The lock makes orders that
+// arrive together count one after the other.
+async function queueThankYou(email, { perAddress, perDay }) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('order_thank_you'))`);
+    const { rows } = await client.query(
+      `SELECT count(*) FILTER (WHERE recipient = $1)::int AS "toAddress", count(*)::int AS total
+       FROM email_outbox WHERE kind = 'order_thank_you' AND created_at > now() - interval '1 day'`, [email.to]);
+    const room = rows[0].toAddress < perAddress && rows[0].total < perDay;
+    const row = room ? await queueEmail({ ...email, kind: 'order_thank_you' }, client) : null;
+    await client.query('COMMIT');
+    return row;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 // Claim rows inside a transaction so two app workers do not send the same
@@ -1022,6 +1045,9 @@ async function listPushTokens() {
 async function deletePushToken(token) {
   await pool.query(`DELETE FROM push_tokens WHERE token = $1`, [token]);
 }
+async function clearPushTokens() {
+  await pool.query(`DELETE FROM push_tokens`);
+}
 
 module.exports = {
   pool, initSchema, toIsoDate, COURSES, SETTINGS_DEFAULTS, MENU_SEED,
@@ -1030,9 +1056,9 @@ module.exports = {
   listBlocks, getBlockedRanges, isDateBlocked, createBlock, deleteBlock,
   createOrder, getOrder, listOrders, updateOrder, setOrderStatus, setOrderAmount, deleteOrder,
   addPayment, getPayment, deletePayment, setPaymentStatus, recomputeOrderPayment,
-  queueEmail, claimDueEmails, markEmailSent, markEmailFailed, emailOutboxSummary, retryFailedEmails,
+  queueEmail, queueThankYou, claimDueEmails, markEmailSent, markEmailFailed, emailOutboxSummary, retryFailedEmails,
   getCustomers, deleteCustomer,
   createReview, listApprovedReviews, listAllReviews, setReviewStatus, deleteReview,
   getAdminCredentials, setAdminCredentials,
-  savePushToken, listPushTokens, deletePushToken,
+  savePushToken, listPushTokens, deletePushToken, clearPushTokens,
 };

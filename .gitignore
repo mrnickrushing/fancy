@@ -5,3 +5,5 @@ __pycache__/
 node_modules/
 npm-debug.log*
 .env
+backups/
+*.dump
