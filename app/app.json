@@ -67,7 +67,8 @@
       "policy": "fingerprint"
     },
     "updates": {
-      "url": "https://u.expo.dev/05ee10d4-e4eb-4a78-a1ca-d6d35874adbf"
+      "url": "https://u.expo.dev/05ee10d4-e4eb-4a78-a1ca-d6d35874adbf",
+      "requestHeaders": { "expo-channel-name": "production" }
     }
   }
 }
