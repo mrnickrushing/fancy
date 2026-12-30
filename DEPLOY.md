@@ -25,6 +25,7 @@ Merges to `main` deploy themselves.
 | `EMAIL_FROM` | The sender. Must be on a domain verified in Resend |
 | `RESEND_API_KEY` | Resend API key for transactional email. Without it, orders still save and the admin works, but nothing is emailed — the Settings tab says so |
 | `REVIEWER_USERNAME`, `REVIEWER_PASSWORD` | Apple's App Review sign-in. Reaches the app only, sees the sample order book in `demo.js`, and is refused every write. Leave unset anywhere that does not need it |
+| `IOS_APP_VERSION` | The Bread Lady version in the App Store, such as `1.0.1`. Older copies stop at a "There's an update!" page until they are updated, so raise it only once that version can be downloaded. Unset, no one is asked |
 | `ADMIN_RATE_LIMIT` | Rejected admin credentials per 15 minutes, default 20. Only a 401 spends the budget, so the phone app — which sends its password on every request — is not locked out by ordinary validation errors |
 
 ## The phone app

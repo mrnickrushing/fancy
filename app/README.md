@@ -127,6 +127,10 @@ The first build asks for signing credentials. `ios.credentialsSource` is
 `remote`, so EAS keeps the distribution certificate and the push key; it needs
 to authenticate with Apple once to create them.
 
+Once a new version can be downloaded from the App Store, set `IOS_APP_VERSION` on
+the website's Railway service to it (see `DEPLOY.md`). Older copies then stop at a
+"There's an update!" page (`kit/ui/NewEdition.tsx`) until they are updated.
+
 Before shipping:
 
 ```bash

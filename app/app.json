@@ -2,7 +2,7 @@
   "expo": {
     "name": "Bread Lady",
     "slug": "ohyoufancyfocaccia-admin",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "ohyoufancy",
@@ -67,7 +67,8 @@
       "policy": "fingerprint"
     },
     "updates": {
-      "url": "https://u.expo.dev/05ee10d4-e4eb-4a78-a1ca-d6d35874adbf"
+      "url": "https://u.expo.dev/05ee10d4-e4eb-4a78-a1ca-d6d35874adbf",
+      "requestHeaders": { "expo-channel-name": "production" }
     }
   }
 }
