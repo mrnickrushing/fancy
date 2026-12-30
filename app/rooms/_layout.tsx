@@ -14,6 +14,7 @@ import { turnedAway, useDoor, wake } from '../kit/keyring';
 import { gate } from '../kit/wire';
 import { ink } from '../kit/ink';
 import { Mishap } from '../kit/ui/Crest';
+import { NewEdition, useNewEdition } from '../kit/ui/NewEdition';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -73,6 +74,7 @@ export default function Root() {
     Italianno_400Regular,
   });
   const { waking } = useDoor();
+  const behind = useNewEdition();
 
   useEffect(() => {
     wake();
@@ -97,7 +99,7 @@ export default function Root() {
       <QueryClientProvider client={larder}>
         <Mishap>
           <StatusBar style="dark" />
-          <Rooms />
+          {behind ? <NewEdition /> : <Rooms />}
         </Mishap>
       </QueryClientProvider>
     </SafeAreaProvider>

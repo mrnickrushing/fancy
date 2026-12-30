@@ -421,6 +421,11 @@ app.delete('/api/admin/push-token', asyncHandler(async (req, res) => {
 }));
 
 // ── public API ───────────────────────────────────────────────────────────
+// The version of the owner's app that is in the App Store. An older copy stops
+// at its "There's an update!" page, so raise it only once that version can be
+// downloaded. Not set: no one is asked.
+app.get('/api/app-version', (_req, res) => res.json({ ios: process.env.IOS_APP_VERSION || null }));
+
 app.get('/api/menu', asyncHandler(async (_req, res) => {
   const [items, settings] = await Promise.all([db.listMenu({ availableOnly: true }), db.getSettings()]);
   res.json({

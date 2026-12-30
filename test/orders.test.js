@@ -752,6 +752,19 @@ test('the order book (requires Postgres)', { skip: !HAS_DB }, async (t) => {
     });
   });
 
+  await t.test('GET /api/app-version says what the App Store has, or nothing', async () => {
+    const before = process.env.IOS_APP_VERSION;
+    try {
+      delete process.env.IOS_APP_VERSION;
+      assert.deepEqual((await request(app).get('/api/app-version')).body, { ios: null });
+      process.env.IOS_APP_VERSION = '1.0.1';
+      assert.deepEqual((await request(app).get('/api/app-version')).body, { ios: '1.0.1' });
+    } finally {
+      if (before === undefined) delete process.env.IOS_APP_VERSION;
+      else process.env.IOS_APP_VERSION = before;
+    }
+  });
+
   // Amanda's phone. The push is wrapped around the order rather than part of
   // it, so these care as much about Expo being unreachable as about delivery.
   await t.test('push notifications', async (t) => {

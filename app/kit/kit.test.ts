@@ -7,6 +7,7 @@ import {
 import { journeyOf, nextMove } from './journey';
 import { onTheBench } from './bench';
 import { countOn, sift } from './sift';
+import { isBehind } from './edition';
 import type { Bake, Line, Ticket } from './shapes';
 
 let nextLine = 1;
@@ -195,5 +196,21 @@ describe('sift', () => {
     expect(sift(book, 'all', '', 'soonest').map((t) => t.id)).toEqual([2, 3, 1]);
     expect(sift(book, 'all', '', 'newest').map((t) => t.id)).toEqual([2, 3, 1]);
     expect(sift(book, 'all', '', 'surname').map((t) => t.id)).toEqual([2, 3, 1]);
+  });
+});
+
+describe('a newer edition in the App Store', () => {
+  it('asks only a phone that is behind the App Store', () => {
+    expect(isBehind('1.0.0', '1.0.1')).toBe(true);
+    expect(isBehind('1.9', '1.10')).toBe(true);
+    expect(isBehind('1.9.9', '2.0')).toBe(true);
+    expect(isBehind('1.0', '1.0.0')).toBe(false);
+    expect(isBehind('1.0.1', '1.0.1')).toBe(false);
+    expect(isBehind('2.0', '1.9.9')).toBe(false);
+  });
+
+  it('lets the app open when the answer makes no sense', () => {
+    for (const odd of [null, undefined, '', 'soon', '1.x', '2.0.0.0', 2]) expect(isBehind('1.0.0', odd)).toBe(false);
+    expect(isBehind(undefined, '1.0.1')).toBe(false);
   });
 });
